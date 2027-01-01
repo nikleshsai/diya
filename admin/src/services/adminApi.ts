@@ -1,9 +1,11 @@
 import type {
   AariDesignRecord,
   CollectionRecord,
+  CustomerRecord,
   MasterColorShade,
   OrderProductionStatus,
   OrderRecord,
+  ProductionDaySlot,
 } from '../types/admin';
 
 const viteEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
@@ -263,7 +265,8 @@ export async function fetchAdminCollections(): Promise<CollectionRecord[] | null
 }
 
 export async function fetchAdminDesigns(
-  fallbackImagesByNum: Map<string, string | undefined>
+  fallbackImagesByNum: Map<string, string | undefined>,
+  collectionNameById?: Map<string, string>
 ): Promise<AariDesignRecord[] | null> {
   try {
     const res = await fetch(`${API_BASE}/designs?includeUnavailable=true&limit=100`, {
@@ -295,7 +298,7 @@ export async function fetchAdminDesigns(
       title: d.name,
       description: d.description,
       collectionId: d.collection_id,
-      collectionName: 'Collection',
+      collectionName: collectionNameById?.get(d.collection_id) || 'Collection 01',
       availability: DB_TO_AVAILABILITY[d.availability_status] ?? 'Available',
       minimumWorkingDays: d.minimum_work_duration,
       basePriceInr: Number(d.price_inr),
@@ -423,4 +426,113 @@ export async function syncOrderUpdateToBackend(
     },
     body: JSON.stringify(mappedPayload),
   });
+}
+
+export async function fetchAdminCustomers(
+  token: string,
+  orders: OrderRecord[]
+): Promise<CustomerRecord[] | null> {
+  try {
+    const res = await fetch(`${API_BASE}/customers?limit=100`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      success?: boolean;
+      data?: {
+        items?: Array<{
+          id: string;
+          full_name: string;
+          phone: string;
+          address: string | null;
+          created_at: string;
+        }>;
+      };
+    };
+    const items = json.data?.items;
+    if (!json.success || !Array.isArray(items)) return null;
+
+    return items.map((c) => {
+      const ref = c.id.slice(0, 8).toUpperCase();
+      const custOrders = orders.filter((o) => o.customerRef === ref);
+      const latest = custOrders[0];
+      return {
+        customerRef: ref,
+        name: c.full_name,
+        city: c.address || c.phone,
+        totalOrders: custOrders.length || 1,
+        preferredShade: latest?.selectedColorName || 'Wine',
+        preferredShadeHex: latest?.selectedColorHex || '#722F43',
+        lastOrderDate: latest?.orderDate || c.created_at.slice(0, 10),
+      };
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchAdminProductionQueue(): Promise<{
+  dailyCapacity: number;
+  bookedSlotsByDate: Record<string, number>;
+} | null> {
+  try {
+    const res = await fetch(`${API_BASE}/orders/production-queue`, {
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      success?: boolean;
+      data?: { dailyCapacity?: number; bookedSlotsByDate?: Record<string, number> };
+    };
+    if (!json.success || !json.data?.bookedSlotsByDate) return null;
+    return {
+      dailyCapacity: json.data.dailyCapacity ?? 3,
+      bookedSlotsByDate: json.data.bookedSlotsByDate,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function buildLiveProductionSchedule(
+  orders: OrderRecord[],
+  bookedSlotsByDate: Record<string, number>,
+  dailyCapacity = 3
+): ProductionDaySlot[] {
+  const slots: ProductionDaySlot[] = [];
+  const base = new Date();
+
+  for (let offset = 0; offset < 6; offset++) {
+    const d = new Date(Date.UTC(base.getFullYear(), base.getMonth(), base.getDate() + offset));
+    const dateIso = d.toISOString().slice(0, 10);
+    const isSunday = d.getUTCDay() === 0;
+    const formatted = d.toLocaleDateString('en-IN', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    });
+    const displayDate = offset === 0 ? `Today · ${formatted}` : formatted;
+
+    const assignedForDay = orders
+      .filter((o) => o.orderDate === dateIso || o.expectedCompletionDate === dateIso)
+      .map((o) => o.orderRef);
+
+    const usedSlots = isSunday
+      ? 0
+      : Math.max(bookedSlotsByDate[dateIso] ?? 0, offset === 0 ? Math.min(dailyCapacity, assignedForDay.length) : 0);
+
+    slots.push({
+      dateIso,
+      displayDate,
+      maxCapacity: isSunday ? 0 : dailyCapacity,
+      usedSlots,
+      assignedOrders: assignedForDay,
+      isHoliday: isSunday,
+      holidayLabel: isSunday ? 'Weekly Boutique Off (Sunday)' : undefined,
+    });
+  }
+
+  return slots;
 }

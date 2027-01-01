@@ -21,9 +21,12 @@ import {
 } from './data/mockAdminData';
 import { INITIAL_MASTER_COLORS } from './data/masterColorLibrary';
 import {
+  buildLiveProductionSchedule,
   fetchAdminCollections,
+  fetchAdminCustomers,
   fetchAdminDesigns,
   fetchAdminOrders,
+  fetchAdminProductionQueue,
   fetchCurrentAdminSession,
   fetchLiveMasterColors,
   logoutAdminBackend,
@@ -36,6 +39,7 @@ import type {
   AariDesignRecord,
   AdminSectionId,
   CollectionRecord,
+  CustomerRecord,
   DesignAvailability,
   MasterColorShade,
   OrderChangeEntry,
@@ -94,6 +98,9 @@ export function App() {
   const [authChecking, setAuthChecking] = useState<boolean>(() => Boolean(authToken));
   const [loginOpen, setLoginOpen] = useState(false);
   const [baseCollections, setBaseCollections] = useState<CollectionRecord[]>(INITIAL_COLLECTIONS);
+  const [customers, setCustomers] = useState<CustomerRecord[]>(INITIAL_CUSTOMERS);
+  const [bookedSlotsByDate, setBookedSlotsByDate] = useState<Record<string, number> | null>(null);
+  const [dailyCapacity, setDailyCapacity] = useState<number>(3);
 
   useEffect(() => {
     if (!authToken) {
@@ -124,18 +131,33 @@ export function App() {
     const fallbackImgMap = new Map(INITIAL_DESIGNS.map((d) => [d.designNumber, d.imageDataUrl]));
     Promise.all([
       fetchAdminCollections(),
-      fetchAdminDesigns(fallbackImgMap),
       fetchAdminOrders(authToken),
-    ]).then(([cols, liveDesigns, liveOrders]) => {
+      fetchAdminProductionQueue(),
+    ]).then(async ([cols, liveOrders, queue]) => {
       if (cancelled) return;
       if (cols && cols.length > 0) setBaseCollections(cols);
+      const colNameMap = new Map((cols ?? INITIAL_COLLECTIONS).map((c) => [c.id, c.name]));
+      const liveDesigns = await fetchAdminDesigns(fallbackImgMap, colNameMap);
+      if (cancelled) return;
       if (liveDesigns && liveDesigns.length > 0) setDesigns(liveDesigns);
-      if (liveOrders && liveOrders.length > 0) setOrders(liveOrders);
+      const resolvedOrders = liveOrders ?? orders;
+      if (liveOrders) setOrders(liveOrders);
+      if (queue) {
+        setDailyCapacity(queue.dailyCapacity);
+        setBookedSlotsByDate(queue.bookedSlotsByDate);
+      }
+      const liveCustomers = await fetchAdminCustomers(authToken, resolvedOrders);
+      if (!cancelled && liveCustomers) setCustomers(liveCustomers);
     });
     return () => {
       cancelled = true;
     };
   }, [adminUser, authToken]);
+
+  const liveSchedule = useMemo(() => {
+    if (!bookedSlotsByDate) return INITIAL_PRODUCTION_SCHEDULE;
+    return buildLiveProductionSchedule(orders, bookedSlotsByDate, dailyCapacity);
+  }, [orders, bookedSlotsByDate, dailyCapacity]);
 
   useEffect(() => {
     try {
@@ -436,7 +458,8 @@ export function App() {
                 designs={designs}
                 collections={collections}
                 orders={orders}
-                schedule={INITIAL_PRODUCTION_SCHEDULE}
+                schedule={liveSchedule}
+                isLiveConnected={Boolean(bookedSlotsByDate)}
                 onNavigate={setActiveSection}
               />
             )}
@@ -473,10 +496,10 @@ export function App() {
             )}
 
             {activeSection === 'production' && (
-              <ProductionPage schedule={INITIAL_PRODUCTION_SCHEDULE} />
+              <ProductionPage schedule={liveSchedule} />
             )}
 
-            {activeSection === 'customers' && <CustomersPage customers={INITIAL_CUSTOMERS} />}
+            {activeSection === 'customers' && <CustomersPage customers={customers} />}
 
             {activeSection === 'billing' && <BillingTallyPage orders={orders} />}
 

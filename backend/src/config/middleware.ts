@@ -49,6 +49,12 @@ export const securityHeadersMiddleware = helmet(helmetOptions);
 
 const allowedOrigins = getAllowedOrigins();
 
+function isAllowedVercelPreview(origin: string): boolean {
+  const hasVercelConfigured = Array.from(allowedOrigins).some((o) => o.endsWith('.vercel.app'));
+  if (!hasVercelConfigured) return false;
+  return /^https:\/\/diya(-[a-z0-9-]+)*\.vercel\.app$/i.test(origin);
+}
+
 const corsOptions: CorsOptions = {
   origin(origin, callback) {
     if (!origin) {
@@ -59,6 +65,7 @@ const corsOptions: CorsOptions = {
     const normalized = origin.replace(/\/+$/, '');
     if (
       allowedOrigins.has(normalized) ||
+      isAllowedVercelPreview(normalized) ||
       (env.NODE_ENV !== 'production' &&
         /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalized))
     ) {

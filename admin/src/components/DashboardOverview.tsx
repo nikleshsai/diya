@@ -22,6 +22,7 @@ interface DashboardOverviewProps {
   collections: CollectionRecord[];
   orders: OrderRecord[];
   schedule: ProductionDaySlot[];
+  isLiveConnected?: boolean;
   onNavigate: (section: AdminSectionId) => void;
 }
 
@@ -30,6 +31,7 @@ export function DashboardOverview({
   collections,
   orders,
   schedule,
+  isLiveConnected = false,
   onNavigate,
 }: DashboardOverviewProps) {
   const pendingCount = orders.filter((o) => o.status === 'Pending').length;
@@ -105,12 +107,21 @@ export function DashboardOverview({
         <div className="flex items-center gap-2.5">
           <Info className="h-4 w-4 shrink-0 text-[#722F43]" />
           <span>
-            <strong>Demonstration Data Only:</strong> Figures, design records, orders, and capacity
-            slots shown below are mock frontend data awaiting backend integration.
+            {isLiveConnected ? (
+              <>
+                <strong className="text-[#087A55]">Live Boutique Data Connected:</strong> Showing
+                real-time designs, orders, customers, and production slots from Supabase.
+              </>
+            ) : (
+              <>
+                <strong>Demonstration Data Only:</strong> Figures, design records, orders, and
+                capacity slots shown below are mock frontend data awaiting backend integration.
+              </>
+            )}
           </span>
         </div>
         <span className="rounded-full border border-[#B08D57]/50 bg-[#F8F5EF] px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.16em] uppercase text-[#722F43]">
-          Admin Foundation
+          {isLiveConnected ? 'Live Supabase' : 'Admin Foundation'}
         </span>
       </div>
 
@@ -152,7 +163,9 @@ export function DashboardOverview({
                 Aari Design Inventory Preview
               </h2>
               <p className="text-[14px] text-[#28231F]/65">
-                Recently added designs (demo records) · Designs are tracked individually, not as blouse stock
+                {isLiveConnected
+                  ? 'Live boutique designs · Tracked individually, not as blouse stock'
+                  : 'Recently added designs (demo records) · Designs are tracked individually, not as blouse stock'}
               </p>
             </div>
             <button
@@ -214,7 +227,9 @@ export function DashboardOverview({
                 Production Overview
               </h2>
               <p className="text-[14px] text-[#28231F]/65">
-                Max 3 blouses per production day (mock schedule)
+                {isLiveConnected
+                  ? 'Max 3 blouses per production day (live queue)'
+                  : 'Max 3 blouses per production day (mock schedule)'}
               </p>
             </div>
             <button
@@ -231,7 +246,9 @@ export function DashboardOverview({
               <div className="rounded-xl border border-[#B08D57]/40 bg-[#F8F5EF] p-4">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold tracking-[0.14em] uppercase text-[#B08D57]">
-                    Today · {todaySlot.displayDate}
+                    {todaySlot.displayDate.startsWith('Today')
+                      ? todaySlot.displayDate
+                      : `Today · ${todaySlot.displayDate}`}
                   </span>
                   <span className="font-semibold text-[#722F43]">
                     {todaySlot.usedSlots} / {todaySlot.maxCapacity} Used
