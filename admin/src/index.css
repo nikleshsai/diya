@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #F8F5EF;
+  --color-champagne: #E8DCC8;
+  --color-gold: #B08D57;
+  --color-wine: #722F43;
+  --color-beige: #D9C7AD;
+  --color-ink: #28231F;
+  --font-serif: "Didot", "GFS Didot", "Bodoni MT", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html, body {
+    background-color: #F8F5EF;
+    color: #28231F;
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    caret-color: transparent;
+  }
+
+  input, textarea, select, [contenteditable="true"] {
+    caret-color: #722F43;
+  }
+
+  h1, h2, h3, h4, .font-editorial {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: 0.015em;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F8F5EF;
+}
+::-webkit-scrollbar-thumb {
+  background: #D9C7AD;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #B08D57;
+}
