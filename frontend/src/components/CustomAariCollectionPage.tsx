@@ -182,11 +182,53 @@ function CollectionGridModal({ collection, onClose, onSelectProduct }: Collectio
 }
 
 export function CustomAariCollectionPage({
+  products,
   onSelectProduct,
   onBackHome,
   reducedMotion,
 }: CustomAariCollectionPageProps) {
-  const collections = useMemo(() => getCustomAariCollections(), []);
+  const collections = useMemo(() => {
+    const base = getCustomAariCollections();
+    const productByNum = new Map(products.map((p) => [p.designNumber, p]));
+    const placedDesignNums = new Set<string>();
+
+    const updated = base.map((col) => {
+      const nextItems = col.items.map((item) => {
+        if (item.status !== 'active') return item;
+        placedDesignNums.add(item.designNumber);
+        const liveProd = productByNum.get(item.designNumber);
+        if (!liveProd) return item;
+        return { ...item, productRef: liveProd };
+      });
+      return { ...col, items: nextItems };
+    });
+
+    // Insert newly added Admin designs (e.g. Design No. 10) into their target collection
+    for (const prod of products) {
+      if (placedDesignNums.has(prod.designNumber) || prod.designNumber === '7356') continue;
+      const targetColNum = (prod.collectionNumber || '01').padStart(2, '0');
+      const targetCol = updated.find((c) => c.number === targetColNum) ?? updated[0];
+      if (!targetCol) continue;
+
+      const activeItems = targetCol.items.filter((it) => it.status === 'active');
+      const placeholders = targetCol.items.filter((it) => it.status === 'placeholder');
+      const newSlot: AariCollectionItem = {
+        slotId: `${targetCol.id}-live-${prod.designNumber}`,
+        collectionId: targetCol.id,
+        designNumber: prod.designNumber,
+        title: prod.name || 'Custom Aari Work Blouse',
+        imagePath: prod.images[0]?.url || '/assets/design-7356-master.webp',
+        sourceFileName: null,
+        status: 'active',
+        productRef: prod,
+      };
+      targetCol.items = [...activeItems, newSlot, ...placeholders];
+      targetCol.activeCount = activeItems.length + 1;
+      targetCol.placeholderCount = placeholders.length;
+    }
+
+    return updated;
+  }, [products]);
   const [modalCollection, setModalCollection] = useState<AariCollectionSection | null>(null);
 
   const totalActive = collections.reduce((sum, c) => sum + c.activeCount, 0);

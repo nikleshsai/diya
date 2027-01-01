@@ -13,6 +13,7 @@ import { DESIGN_7356_CONFIG, buildDemoProductionQueue } from './data/design7356'
 import { getCustomAariProducts } from './data/customAariCollection';
 import {
   fetchArtisanOrderByRef,
+  fetchLiveCollections,
   fetchLiveDesigns,
   fetchMasterColorPalette,
   type BackendDesignRow,
@@ -71,12 +72,22 @@ export function App() {
   );
   const [masterColors, setMasterColors] = useState<ColorSwatch[] | undefined>(undefined);
   const [backendDesignsByNum, setBackendDesignsByNum] = useState<Record<string, BackendDesignRow>>({});
+  const [collectionNumById, setCollectionNumById] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let cancelled = false;
     fetchMasterColorPalette().then((res) => {
       if (!cancelled && res.connected && res.shades.length > 0) {
         setMasterColors(res.shades);
+      }
+    });
+    fetchLiveCollections().then((cols) => {
+      if (!cancelled && cols.length > 0) {
+        const cMap: Record<string, string> = {};
+        for (const c of cols) {
+          cMap[c.id] = c.collection_code.replace(/^COL-/i, '').padStart(2, '0');
+        }
+        setCollectionNumById(cMap);
       }
     });
     fetchLiveDesigns().then((rows) => {
@@ -136,6 +147,7 @@ export function App() {
         name: live.name,
         subtitle: 'Bespoke Hand-Embroidered Aari Couture',
         category: 'Custom Aari Work',
+        collectionNumber: collectionNumById[live.collection_id] || '01',
         description: live.description || 'Hand-crafted Aari work blouse.',
         craftDetails: [
           'Traditional Aari & zari embroidery preserved across all custom shades',
@@ -165,7 +177,7 @@ export function App() {
       });
     }
     return merged;
-  }, [customAariProducts, backendDesignsByNum, masterColors]);
+  }, [customAariProducts, backendDesignsByNum, masterColors, collectionNumById]);
 
   const syncedActiveProduct = useMemo(() => {
     const live = backendDesignsByNum[activeProduct.designNumber];

@@ -438,7 +438,7 @@ export function CurvedAariGallery({
                       </span>
 
                       <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border border-[#F8F5EF]/45 bg-[#28231F]/70 px-2.5 py-0.5 text-[10px] font-medium tracking-[0.12em] uppercase text-[#F8F5EF] backdrop-blur-sm">
-                        15 Shades
+                        {item.productRef?.availableColors.length ?? 15} Shades
                       </span>
                     </div>
 

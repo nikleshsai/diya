@@ -57,6 +57,7 @@ export interface ProductConfig {
   name: string;
   subtitle: string;
   category: string;
+  collectionNumber?: string;
   description: string;
   craftDetails: string[];
   fabricType: string;

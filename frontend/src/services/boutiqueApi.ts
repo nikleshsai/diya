@@ -40,6 +40,28 @@ export interface BackendDesignRow {
   availability_status: 'available' | 'paused' | 'draft' | 'archived';
 }
 
+export interface BackendCollectionRow {
+  id: string;
+  collection_code: string;
+  name: string;
+}
+
+export async function fetchLiveCollections(): Promise<BackendCollectionRow[]> {
+  try {
+    const res = await fetch(`${API_BASE}/collections?limit=50`, {
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as {
+      success?: boolean;
+      data?: { items?: BackendCollectionRow[] };
+    };
+    return json.success && Array.isArray(json.data?.items) ? json.data.items : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchLiveDesigns(): Promise<BackendDesignRow[]> {
   try {
     const res = await fetch(`${API_BASE}/designs?limit=100`, {
