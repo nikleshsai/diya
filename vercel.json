@@ -1,7 +1,20 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "node scripts/build-vercel.mjs",
-  "outputDirectory": "vercel-dist",
+  "services": {
+    "admin": {
+      "root": "admin",
+      "framework": "vite"
+    },
+    "backend": {
+      "root": "backend",
+      "framework": "express",
+      "entrypoint": "src/app.ts"
+    },
+    "frontend": {
+      "root": "frontend",
+      "framework": "vite"
+    }
+  },
   "redirects": [
     {
       "source": "/admin",
@@ -11,16 +24,22 @@
   ],
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://diya-60mt.onrender.com/api/:path*"
+      "source": "/admin/(.*)",
+      "destination": {
+        "service": "admin"
+      }
     },
     {
-      "source": "/admin/((?!assets/).*)",
-      "destination": "/admin/index.html"
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "backend"
+      }
     },
     {
-      "source": "/((?!api/|admin/|assets/|custom-aari-assets/|videos/).*)",
-      "destination": "/index.html"
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
     }
   ]
 }
