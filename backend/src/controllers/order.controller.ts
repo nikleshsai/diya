@@ -33,6 +33,15 @@ export async function getOrderById(req: Request, res: Response, next: NextFuncti
   }
 }
 
+export async function getProductionQueue(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const queue = await orderService.getPublicProductionQueue();
+    res.status(200).json({ success: true, data: queue });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function getArtisanOrderByRef(req: Request, res: Response, next: NextFunction) {
   try {
     const order = await orderService.getPublicArtisanOrderByRef(String(req.params.orderRef));

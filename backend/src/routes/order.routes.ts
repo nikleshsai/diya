@@ -16,6 +16,7 @@ const orderRoutes = Router();
 
 // Customer order submission & non-PII artisan QR lookup (public storefront / kiosk)
 orderRoutes.post('/', validateBody(createOrderSchema), orderController.createOrder);
+orderRoutes.get('/production-queue', orderController.getProductionQueue);
 orderRoutes.get('/artisan/:orderRef', orderController.getArtisanOrderByRef);
 
 // Protected admin order & production management endpoints

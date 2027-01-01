@@ -245,6 +245,19 @@ export async function getOrderById(id: string) {
   return order;
 }
 
+export async function getPublicProductionQueue() {
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const counts = await orderRepo.getScheduledCountsFromDate(todayIso);
+  const bookedSlotsByDate: Record<string, number> = {};
+  for (const [date, count] of counts.entries()) {
+    bookedSlotsByDate[date] = count;
+  }
+  return {
+    dailyCapacity: 3,
+    bookedSlotsByDate,
+  };
+}
+
 export async function getPublicArtisanOrderByRef(orderRef: string) {
   const supabase = getSupabaseAdminClient();
   const { data, error } = await supabase

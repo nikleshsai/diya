@@ -145,6 +145,11 @@ export function OrderCheckoutModal({
         });
 
         if (res) {
+          const completionDate = res.order.current_expected_completion_date;
+          const delivDateObj = new Date(`${completionDate}T00:00:00.000Z`);
+          delivDateObj.setUTCDate(delivDateObj.getUTCDate() + 3);
+          const computedDelivery = delivDateObj.toISOString().slice(0, 10);
+
           const order: DemoOrder = {
             orderRef: res.order.order_reference,
             customerRef: res.customer.id.slice(0, 8).toUpperCase(),
@@ -159,8 +164,8 @@ export function OrderCheckoutModal({
             stylePresets: selectedPresets,
             subtotalInr: Number(res.order.final_amount_inr),
             paymentStatus: 'Pending (Demo — Pay at Boutique)',
-            estimatedCompletionDate: res.order.current_expected_completion_date,
-            estimatedDeliveryDate: latestDelivery,
+            estimatedCompletionDate: completionDate,
+            estimatedDeliveryDate: computedDelivery,
             status: 'Pending',
             qrPayload:
               typeof window !== 'undefined'

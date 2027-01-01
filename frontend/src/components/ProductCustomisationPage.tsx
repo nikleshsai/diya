@@ -34,7 +34,8 @@ import {
   formatDisplayDate,
   toIsoDate,
 } from '../engine/productionScheduler';
-import type { CartItem, ColorSwatch, ProductConfig } from '../types/boutique';
+import { fetchLiveProductionQueue } from '../services/boutiqueApi';
+import type { CartItem, ColorSwatch, ProductConfig, ProductionDayBooking } from '../types/boutique';
 
 interface ProductCustomisationPageProps {
   product?: ProductConfig;
@@ -271,10 +272,27 @@ export function ProductCustomisationPage({
 
   // Live production & delivery date estimation using product-specific minimumWorkingDays
   const referenceDateIso = useMemo(() => toIsoDate(new Date()), []);
+  const [liveQueue, setLiveQueue] = useState<ProductionDayBooking[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchLiveProductionQueue().then((res) => {
+      if (cancelled || !res.connected) return;
+      const entries: ProductionDayBooking[] = Object.entries(res.bookedSlotsByDate).map(
+        ([date, bookedSlots]) => ({ date, bookedSlots, orderRefs: [] })
+      );
+      setLiveQueue(entries);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [product.productId]);
+
   const demoQueue = useMemo(() => buildDemoProductionQueue(referenceDateIso), [referenceDateIso]);
+  const activeQueue = liveQueue ?? demoQueue;
   const estimate = useMemo(
-    () => calculateProductionEstimate(product, demoQueue, referenceDateIso),
-    [product, demoQueue, referenceDateIso]
+    () => calculateProductionEstimate(product, activeQueue, referenceDateIso),
+    [product, activeQueue, referenceDateIso]
   );
 
   const activeColorForCart = selectedColor ?? product.availableColors[0];
@@ -710,7 +728,7 @@ export function ProductCustomisationPage({
                     </h2>
                   </div>
                   <span className="rounded-full border border-[#B08D57]/40 bg-[#F8F5EF] px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.12em] uppercase text-[#722F43]">
-                    Demo Schedule Data
+                    {liveQueue ? 'Live Boutique Queue' : 'Demo Schedule Data'}
                   </span>
                 </div>
 

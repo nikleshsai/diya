@@ -134,6 +134,31 @@ const DB_STATUS_TO_ARTISAN: Record<string, OrderStatus> = {
   cancelled: 'Pending',
 };
 
+export async function fetchLiveProductionQueue(): Promise<{
+  connected: boolean;
+  bookedSlotsByDate: Record<string, number>;
+}> {
+  try {
+    const res = await fetch(`${API_BASE}/orders/production-queue`, {
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!res.ok) return { connected: false, bookedSlotsByDate: {} };
+    const json = (await res.json()) as {
+      success?: boolean;
+      data?: { bookedSlotsByDate?: Record<string, number> };
+    };
+    if (!json.success || !json.data?.bookedSlotsByDate) {
+      return { connected: false, bookedSlotsByDate: {} };
+    }
+    return {
+      connected: true,
+      bookedSlotsByDate: json.data.bookedSlotsByDate,
+    };
+  } catch {
+    return { connected: false, bookedSlotsByDate: {} };
+  }
+}
+
 export async function fetchArtisanOrderByRef(orderRef: string): Promise<DemoOrder | null> {
   try {
     const res = await fetch(`${API_BASE}/orders/artisan/${encodeURIComponent(orderRef)}`, {
