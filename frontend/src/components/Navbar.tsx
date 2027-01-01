@@ -22,7 +22,6 @@ const NAV_LINKS: Array<{
   { label: 'Collections', sectionId: 'collections' },
   { label: 'Aari Work', sectionId: 'aari-work' },
   { label: 'Custom Aari Work', targetPage: 'custom-aari' },
-  { label: 'Custom Blouses', targetPage: 'product' },
   { label: 'About Us', sectionId: 'about-us' },
   { label: 'Contact', sectionId: 'contact' },
 ];
@@ -149,11 +148,6 @@ export function Navbar({
                   {item.targetPage === 'custom-aari' && (
                     <span className="rounded-full bg-[#B08D57]/15 px-2.5 py-0.5 text-[10px] tracking-[0.12em] text-[#722F43]">
                       Gallery
-                    </span>
-                  )}
-                  {item.targetPage === 'product' && (
-                    <span className="rounded-full bg-[#722F43]/10 px-2.5 py-0.5 text-[10px] tracking-[0.12em] text-[#722F43]">
-                      Design 7356
                     </span>
                   )}
                 </button>
