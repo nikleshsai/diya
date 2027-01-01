@@ -24,6 +24,12 @@ function getAllowedOrigins(): Set<string> {
   if (env.ADMIN_URL) {
     allowed.add(env.ADMIN_URL.replace(/\/+$/, ''));
   }
+  if (process.env.VERCEL_URL) {
+    allowed.add(`https://${process.env.VERCEL_URL}`);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    allowed.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  }
 
   if (env.NODE_ENV !== 'production') {
     for (const origin of LOCALHOST_DEV_ORIGINS) {
