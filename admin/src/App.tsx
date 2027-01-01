@@ -22,6 +22,7 @@ import {
 import { INITIAL_MASTER_COLORS } from './data/masterColorLibrary';
 import {
   buildLiveProductionSchedule,
+  deleteCollectionFromBackend,
   fetchAdminCollections,
   fetchAdminCustomers,
   fetchAdminDesigns,
@@ -30,6 +31,7 @@ import {
   fetchCurrentAdminSession,
   fetchLiveMasterColors,
   logoutAdminBackend,
+  saveCollectionToBackend,
   syncDesignToBackend,
   syncOrderUpdateToBackend,
   syncShadeToBackend,
@@ -484,7 +486,38 @@ export function App() {
               />
             )}
 
-            {activeSection === 'collections' && <CollectionsPage collections={collections} />}
+            {activeSection === 'collections' && (
+              <CollectionsPage
+                collections={collections}
+                onSaveCollection={async (col, isNew) => {
+                  const saved = await saveCollectionToBackend(col, isNew, authToken);
+                  const nextCol = saved ?? col;
+                  setBaseCollections((prev) =>
+                    isNew ? [...prev, nextCol] : prev.map((c) => (c.id === col.id ? nextCol : c))
+                  );
+                }}
+                onToggleStatus={async (col) => {
+                  const nextStatus: 'active' | 'inactive' =
+                    (col.status ?? 'active') === 'active' ? 'inactive' : 'active';
+                  const updatedCol = { ...col, status: nextStatus };
+                  const saved = await saveCollectionToBackend(updatedCol, false, authToken);
+                  const finalCol = saved ?? updatedCol;
+                  setBaseCollections((prev) =>
+                    prev.map((c) => (c.id === col.id ? finalCol : c))
+                  );
+                }}
+                onDeleteCollection={async (col, archiveOnly) => {
+                  await deleteCollectionFromBackend(col.id, archiveOnly, authToken);
+                  if (archiveOnly) {
+                    setBaseCollections((prev) =>
+                      prev.map((c) => (c.id === col.id ? { ...c, status: 'archived' } : c))
+                    );
+                  } else {
+                    setBaseCollections((prev) => prev.filter((c) => c.id !== col.id));
+                  }
+                }}
+              />
+            )}
 
             {activeSection === 'orders' && (
               <OrdersPage

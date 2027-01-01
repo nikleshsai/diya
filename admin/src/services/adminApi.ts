@@ -244,6 +244,8 @@ export async function fetchAdminCollections(): Promise<CollectionRecord[] | null
           name: string;
           range_label: string | null;
           description: string;
+          status: 'active' | 'inactive' | 'archived';
+          display_order: number;
         }>;
       };
     };
@@ -258,6 +260,8 @@ export async function fetchAdminCollections(): Promise<CollectionRecord[] | null
       placeholderSlots: 5,
       totalCapacity: 50,
       description: c.description,
+      status: c.status,
+      displayOrder: c.display_order,
     }));
   } catch {
     return null;
@@ -535,4 +539,80 @@ export function buildLiveProductionSchedule(
   }
 
   return slots;
+}
+
+export async function saveCollectionToBackend(
+  col: CollectionRecord,
+  isNew: boolean,
+  token: string | null
+): Promise<CollectionRecord | null> {
+  if (!token) return null;
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+  const body = {
+    collection_code: `COL-${col.number}`.toUpperCase(),
+    name: col.name,
+    range_label: col.rangeLabel || undefined,
+    description: col.description,
+    display_order: col.displayOrder ?? (Number(col.number) || 0),
+    status: col.status ?? 'active',
+  };
+  const url = isNew ? `${API_BASE}/collections` : `${API_BASE}/collections/${col.id}`;
+  const res = await fetch(url, {
+    method: isNew ? 'POST' : 'PATCH',
+    headers,
+    body: JSON.stringify(body),
+  });
+  const json = (await res.json()) as {
+    success?: boolean;
+    data?: {
+      collection?: {
+        id: string;
+        collection_code: string;
+        name: string;
+        range_label: string | null;
+        description: string;
+        status: 'active' | 'inactive' | 'archived';
+        display_order: number;
+      };
+    };
+    error?: { message?: string };
+  };
+  if (!res.ok || !json.success || !json.data?.collection) {
+    throw new Error(json.error?.message || 'Failed to save collection.');
+  }
+  const c = json.data.collection;
+  return {
+    id: c.id,
+    number: c.collection_code.replace(/^COL-/i, ''),
+    name: c.name,
+    rangeLabel: c.range_label || '',
+    activeDesigns: col.activeDesigns,
+    placeholderSlots: col.placeholderSlots,
+    totalCapacity: col.totalCapacity,
+    description: c.description,
+    status: c.status,
+    displayOrder: c.display_order,
+  };
+}
+
+export async function deleteCollectionFromBackend(
+  id: string,
+  archiveOnly: boolean,
+  token: string | null
+): Promise<void> {
+  if (!token) return;
+  const res = await fetch(
+    `${API_BASE}/collections/${id}${archiveOnly ? '?archive=true' : ''}`,
+    {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    }
+  );
+  const json = (await res.json()) as { success?: boolean; error?: { message?: string } };
+  if (!res.ok || !json.success) {
+    throw new Error(json.error?.message || 'Failed to delete collection.');
+  }
 }

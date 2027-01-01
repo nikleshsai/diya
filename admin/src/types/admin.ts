@@ -80,6 +80,8 @@ export interface CollectionRecord {
   placeholderSlots: number;
   totalCapacity: number;
   description: string;
+  status?: 'active' | 'inactive' | 'archived';
+  displayOrder?: number;
 }
 
 export interface OrderChangeEntry {
