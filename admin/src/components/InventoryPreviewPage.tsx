@@ -72,9 +72,9 @@ export function InventoryPreviewPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#B08D57]/40 bg-[#E8DCC8]/40 px-4 py-3 text-xs text-[#28231F]/80">
         <span>
-          <strong>Aari Design Management (Demo):</strong> Supports up to 500 designs across 10
-          collections. Changes persist in local browser storage only (not synced to the customer
-          frontend without a backend).
+          <strong>Aari Design Management:</strong> Supports up to 500 designs across 10 collections.
+          Design prices, minimum work days, and availability sync with Supabase for the customer
+          website.
         </span>
 
         <button

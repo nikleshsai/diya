@@ -616,3 +616,16 @@ export async function deleteCollectionFromBackend(
     throw new Error(json.error?.message || 'Failed to delete collection.');
   }
 }
+
+export async function deleteDesignFromBackend(
+  id: string,
+  token: string | null
+): Promise<void> {
+  if (!token) return;
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuidRegex.test(id)) return;
+  await fetch(`${API_BASE}/designs/${id}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}

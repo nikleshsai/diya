@@ -109,17 +109,63 @@ export function App() {
   }, [backendDesignsByNum]);
 
   const syncedCustomAariProducts = useMemo(() => {
-    return customAariProducts.map((p) => {
-      const live = backendDesignsByNum[p.designNumber];
-      if (!live) return p;
-      return {
-        ...p,
+    const merged = customAariProducts
+      .map((p) => {
+        const live = backendDesignsByNum[p.designNumber];
+        if (!live) return p;
+        if (live.availability_status !== 'available') return null;
+        return {
+          ...p,
+          basePriceInr: Number(live.price_inr),
+          minimumWorkingDays: live.minimum_work_duration,
+          description: live.description || p.description,
+        };
+      })
+      .filter((p): p is ProductConfig => p !== null);
+
+    // Also include any newly added Admin designs from backend not in the static 10 custom-aari files
+    const existingNums = new Set(merged.map((p) => p.designNumber));
+    existingNums.add('7356');
+    for (const live of Object.values(backendDesignsByNum)) {
+      if (existingNums.has(live.design_number) || live.availability_status !== 'available') {
+        continue;
+      }
+      merged.push({
+        productId: live.id,
+        designNumber: live.design_number,
+        name: live.name,
+        subtitle: 'Bespoke Hand-Embroidered Aari Couture',
+        category: 'Custom Aari Work',
+        description: live.description || 'Hand-crafted Aari work blouse.',
+        craftDetails: [
+          'Traditional Aari & zari embroidery preserved across all custom shades',
+          'Tailored lining and reinforced seam allowances',
+        ],
+        fabricType: 'Pure Silk / Silk Brocade',
+        embroideryType: 'Traditional Hand-Tacked Aari & Zari Work',
         basePriceInr: Number(live.price_inr),
+        active: true,
+        images: [
+          {
+            id: `${live.design_number}-main`,
+            url: live.main_image_url,
+            fabricMaskUrl: live.fabric_mask_url || 'auto',
+            embroideryMaskUrl: live.embroidery_mask_url || 'auto',
+            autoSegment: !live.fabric_mask_url || live.fabric_mask_url === 'auto',
+            alt: `Diya Boutique ${live.name} Design ${live.design_number}`,
+          },
+        ],
+        availableColors: masterColors && masterColors.length > 0 ? masterColors : DESIGN_7356_CONFIG.availableColors,
+        defaultColorId: 'wine',
         minimumWorkingDays: live.minimum_work_duration,
-        description: live.description || p.description,
-      };
-    });
-  }, [customAariProducts, backendDesignsByNum]);
+        dailyProductionCapacity: 3,
+        workingDays: DESIGN_7356_CONFIG.workingDays,
+        holidayDates: DESIGN_7356_CONFIG.holidayDates,
+        estimatedShippingDays: DESIGN_7356_CONFIG.estimatedShippingDays,
+      });
+    }
+    return merged;
+  }, [customAariProducts, backendDesignsByNum, masterColors]);
 
   const syncedActiveProduct = useMemo(() => {
     const live = backendDesignsByNum[activeProduct.designNumber];

@@ -23,6 +23,7 @@ import { INITIAL_MASTER_COLORS } from './data/masterColorLibrary';
 import {
   buildLiveProductionSchedule,
   deleteCollectionFromBackend,
+  deleteDesignFromBackend,
   fetchAdminCollections,
   fetchAdminCustomers,
   fetchAdminDesigns,
@@ -237,6 +238,7 @@ export function App() {
 
   const handleDeleteDesign = (id: string) => {
     setDesigns((prev) => prev.filter((d) => d.id !== id));
+    void deleteDesignFromBackend(id, authToken);
   };
 
   const handleSaveShade = (shade: MasterColorShade, isNew: boolean) => {
