@@ -189,43 +189,83 @@ export function CustomAariCollectionPage({
 }: CustomAariCollectionPageProps) {
   const collections = useMemo(() => {
     const base = getCustomAariCollections();
-    const productByNum = new Map(products.map((p) => [p.designNumber, p]));
-    const placedDesignNums = new Set<string>();
+    const productByNum = new Map<string, ProductConfig>();
+    for (const p of products) {
+      productByNum.set(p.designNumber, p);
+      // Also allow unpadded lookup e.g. '10' -> '010'
+      const parsed = Number.parseInt(p.designNumber, 10);
+      if (!Number.isNaN(parsed)) {
+        productByNum.set(String(parsed).padStart(3, '0'), p);
+      }
+    }
+
+    const placedNums = new Set<string>();
 
     const updated = base.map((col) => {
-      const nextItems = col.items.map((item) => {
-        if (item.status !== 'active') return item;
-        placedDesignNums.add(item.designNumber);
-        const liveProd = productByNum.get(item.designNumber);
-        if (!liveProd) return item;
-        return { ...item, productRef: liveProd };
+      // Collect all products belonging to this collection
+      const baseDesignNums = new Set(
+        col.items.filter((i) => i.status === 'active').map((i) => i.designNumber)
+      );
+      const colProducts = products.filter((p) => {
+        if (p.designNumber === '7356') return false;
+        if (baseDesignNums.has(p.designNumber)) return true;
+        const targetCol = (p.collectionNumber || '').padStart(2, '0');
+        if (targetCol === col.number) return true;
+        const numVal = Number.parseInt(p.designNumber, 10);
+        return (
+          !targetCol &&
+          !Number.isNaN(numVal) &&
+          numVal >= col.startDesignNumber &&
+          numVal <= col.endDesignNumber
+        );
       });
-      return { ...col, items: nextItems };
-    });
 
-    // Insert newly added Admin designs (e.g. Design No. 10) into their target collection
-    for (const prod of products) {
-      if (placedDesignNums.has(prod.designNumber) || prod.designNumber === '7356') continue;
-      const targetColNum = (prod.collectionNumber || '01').padStart(2, '0');
-      const targetCol = updated.find((c) => c.number === targetColNum) ?? updated[0];
-      if (!targetCol) continue;
+      let highestNum = col.startDesignNumber + 5; // Minimum 6 slots (1 active + 5 placeholders)
+      for (const p of colProducts) {
+        const n = Number.parseInt(p.designNumber, 10);
+        if (!Number.isNaN(n) && n >= col.startDesignNumber && n <= col.endDesignNumber) {
+          if (n > highestNum) highestNum = n;
+        }
+      }
 
-      const activeItems = targetCol.items.filter((it) => it.status === 'active');
-      const placeholders = targetCol.items.filter((it) => it.status === 'placeholder');
-      const newSlot: AariCollectionItem = {
-        slotId: `${targetCol.id}-live-${prod.designNumber}`,
-        collectionId: targetCol.id,
-        designNumber: prod.designNumber,
-        title: prod.name || 'Custom Aari Work Blouse',
-        imagePath: prod.images[0]?.url || '/assets/design-7356-master.webp',
-        sourceFileName: null,
-        status: 'active',
-        productRef: prod,
+      const items: AariCollectionItem[] = [];
+      for (let num = col.startDesignNumber; num <= highestNum; num++) {
+        const padded = String(num).padStart(3, '0');
+        const matched = productByNum.get(padded) ?? productByNum.get(String(num));
+        if (matched && !placedNums.has(matched.designNumber)) {
+          placedNums.add(matched.designNumber);
+          items.push({
+            slotId: `${col.id}-slot-${padded}`,
+            collectionId: col.id,
+            designNumber: matched.designNumber,
+            title: matched.name || 'Custom Aari Work Blouse',
+            imagePath: matched.images[0]?.url || '/assets/design-7356-master.webp',
+            sourceFileName: null,
+            status: 'active',
+            productRef: matched,
+          });
+        } else {
+          items.push({
+            slotId: `${col.id}-placeholder-${padded}`,
+            collectionId: col.id,
+            designNumber: padded,
+            title: 'Design Coming Soon',
+            imagePath: null,
+            sourceFileName: null,
+            status: 'placeholder',
+            productRef: null,
+          });
+        }
+      }
+
+      const activeCount = items.filter((i) => i.status === 'active').length;
+      return {
+        ...col,
+        items,
+        activeCount,
+        placeholderCount: items.length - activeCount,
       };
-      targetCol.items = [...activeItems, newSlot, ...placeholders];
-      targetCol.activeCount = activeItems.length + 1;
-      targetCol.placeholderCount = placeholders.length;
-    }
+    });
 
     return updated;
   }, [products]);

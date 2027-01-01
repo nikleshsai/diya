@@ -130,6 +130,8 @@ export function App() {
           basePriceInr: Number(live.price_inr),
           minimumWorkingDays: live.minimum_work_duration,
           description: live.description || p.description,
+          availableColors:
+            masterColors && masterColors.length > 0 ? masterColors : p.availableColors,
         };
       })
       .filter((p): p is ProductConfig => p !== null);
