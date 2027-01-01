@@ -1,4 +1,4 @@
-import type { ColorSwatch } from '../types/boutique';
+import type { ColorSwatch, DemoOrder, OrderStatus } from '../types/boutique';
 
 const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') || '/api';
@@ -123,5 +123,85 @@ export async function fetchMasterColorPalette(): Promise<{
     };
   } catch {
     return { connected: false, shades: [] };
+  }
+}
+
+const DB_STATUS_TO_ARTISAN: Record<string, OrderStatus> = {
+  pending: 'Pending',
+  confirmed: 'Pending',
+  in_progress: 'In Progress',
+  completed: 'Completed',
+  cancelled: 'Pending',
+};
+
+export async function fetchArtisanOrderByRef(orderRef: string): Promise<DemoOrder | null> {
+  try {
+    const res = await fetch(`${API_BASE}/orders/artisan/${encodeURIComponent(orderRef)}`, {
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      success?: boolean;
+      data?: {
+        order?: {
+          order_reference: string;
+          status: string;
+          current_expected_completion_date: string;
+          notes: string;
+          created_at: string;
+          order_items?: Array<{
+            design_id: string | null;
+            design_number: string;
+            design_name: string;
+            selected_color_name: string;
+            selected_color_hex: string;
+            quantity: number;
+            unit_price_inr: number;
+          }>;
+        };
+      };
+    };
+    const o = json.data?.order;
+    if (!json.success || !o) return null;
+
+    const items = (o.order_items ?? []).map((it, idx) => ({
+      id: `${o.order_reference}-${idx}`,
+      productId: it.design_id || `diya-design-${it.design_number}`,
+      designNumber: it.design_number,
+      productName: it.design_name,
+      selectedColor: {
+        id: it.selected_color_name.toLowerCase().replace(/\s+/g, '-'),
+        name: it.selected_color_name,
+        hex: it.selected_color_hex,
+        silkTone: inferSilkTone(it.selected_color_hex, ''),
+      },
+      size: 'Boutique Fit',
+      measurementMode: 'Standard Boutique Size' as const,
+      estimatedCompletionDate: o.current_expected_completion_date,
+      estimatedDeliveryDate: o.current_expected_completion_date,
+      priceInr: Number(it.unit_price_inr),
+      quantity: it.quantity,
+    }));
+
+    return {
+      orderRef: o.order_reference,
+      customerRef: 'ARTISAN-QR',
+      createdAtIso: o.created_at,
+      items,
+      customer: { name: 'Boutique Order', phone: '' },
+      additionalRequirements: o.notes || '',
+      stylePresets: [],
+      subtotalInr: items.reduce((s, it) => s + it.priceInr * it.quantity, 0),
+      paymentStatus: 'Pending (Demo — Pay at Boutique)',
+      estimatedCompletionDate: o.current_expected_completion_date,
+      estimatedDeliveryDate: o.current_expected_completion_date,
+      status: DB_STATUS_TO_ARTISAN[o.status] ?? 'Pending',
+      qrPayload:
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/?artisanOrder=${encodeURIComponent(o.order_reference)}`
+          : o.order_reference,
+    };
+  } catch {
+    return null;
   }
 }

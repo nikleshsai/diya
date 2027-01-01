@@ -12,6 +12,7 @@ import { ArtisanOrderView } from './components/ArtisanOrderView';
 import { DESIGN_7356_CONFIG, buildDemoProductionQueue } from './data/design7356';
 import { getCustomAariProducts } from './data/customAariCollection';
 import {
+  fetchArtisanOrderByRef,
   fetchLiveDesigns,
   fetchMasterColorPalette,
   type BackendDesignRow,
@@ -47,9 +48,16 @@ export function App() {
   // Expose mode softly for debugging/accessibility checks
   void inputEnv;
 
-  // Plays once per page load/refresh, never restarts on in-app navigation
-  const [showIntro, setShowIntro] = useState<boolean>(true);
-  const [currentPage, setCurrentPage] = useState<BoutiquePage>('home');
+  const initialArtisanRef = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    return new URLSearchParams(window.location.search).get('artisanOrder');
+  }, []);
+
+  // Plays once per page load/refresh, never restarts on in-app navigation (skipped when scanning QR)
+  const [showIntro, setShowIntro] = useState<boolean>(() => !initialArtisanRef);
+  const [currentPage, setCurrentPage] = useState<BoutiquePage>(() =>
+    initialArtisanRef ? 'artisan' : 'home'
+  );
   const [activeProduct, setActiveProduct] = useState<ProductConfig>(DESIGN_7356_CONFIG);
   const [productReturnPage, setProductReturnPage] = useState<'home' | 'custom-aari'>('home');
   const [initialColorId, setInitialColorId] = useState<string | undefined>('wine');
@@ -58,7 +66,9 @@ export function App() {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [receiptOrder, setReceiptOrder] = useState<DemoOrder | null>(null);
-  const [focusedArtisanOrderRef, setFocusedArtisanOrderRef] = useState<string | null>(null);
+  const [focusedArtisanOrderRef, setFocusedArtisanOrderRef] = useState<string | null>(
+    initialArtisanRef
+  );
   const [masterColors, setMasterColors] = useState<ColorSwatch[] | undefined>(undefined);
   const [backendDesignsByNum, setBackendDesignsByNum] = useState<Record<string, BackendDesignRow>>({});
 
@@ -76,10 +86,19 @@ export function App() {
         setBackendDesignsByNum(map);
       }
     });
+    if (initialArtisanRef) {
+      fetchArtisanOrderByRef(initialArtisanRef).then((loaded) => {
+        if (cancelled || !loaded) return;
+        setDemoOrders((prev) => {
+          if (prev.some((o) => o.orderRef === loaded.orderRef)) return prev;
+          return [loaded, ...prev];
+        });
+      });
+    }
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialArtisanRef]);
 
   const designIdMap = useMemo(() => {
     const out: Record<string, string> = {};

@@ -98,8 +98,11 @@ export function OrderReceiptModal({
             </div>
 
             {/* Scrollable Thermal-Style Receipt Paper */}
-            <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-7">
-              <div className="mx-auto max-w-[340px] rounded-2xl border border-dashed border-[#B08D57]/60 bg-white p-5 text-[#28231F] shadow-sm print:border-none print:p-0 print:shadow-none">
+            <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-7 print:overflow-visible print:p-0">
+              <div
+                id="printable-receipt"
+                className="mx-auto max-w-[340px] rounded-2xl border border-dashed border-[#B08D57]/60 bg-white p-5 text-[#28231F] shadow-sm print:border-none print:p-0 print:shadow-none"
+              >
                 {/* Boutique Header */}
                 <div className="border-b border-dashed border-[#D9C7AD] pb-4 text-center">
                   <p className="font-editorial text-2xl font-semibold tracking-[0.18em] uppercase text-[#28231F]">

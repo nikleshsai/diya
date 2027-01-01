@@ -33,6 +33,15 @@ export async function getOrderById(req: Request, res: Response, next: NextFuncti
   }
 }
 
+export async function getArtisanOrderByRef(req: Request, res: Response, next: NextFunction) {
+  try {
+    const order = await orderService.getPublicArtisanOrderByRef(String(req.params.orderRef));
+    res.status(200).json({ success: true, data: { order } });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function updateOrderStatus(req: Request, res: Response, next: NextFunction) {
   try {
     const { status, change_reason } = req.body as { status: string; change_reason?: string };

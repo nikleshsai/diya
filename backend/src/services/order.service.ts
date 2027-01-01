@@ -245,6 +245,21 @@ export async function getOrderById(id: string) {
   return order;
 }
 
+export async function getPublicArtisanOrderByRef(orderRef: string) {
+  const supabase = getSupabaseAdminClient();
+  const { data, error } = await supabase
+    .from('orders')
+    .select(
+      'order_reference, status, current_expected_completion_date, notes, created_at, order_items(design_id, design_number, design_name, selected_color_name, selected_color_hex, quantity, unit_price_inr)'
+    )
+    .eq('order_reference', orderRef)
+    .maybeSingle();
+
+  if (error) throw new AppError(error.message, 500, 'ORDER_QUERY_FAILED');
+  if (!data) throw new AppError('Order not found.', 404, 'ORDER_NOT_FOUND');
+  return data;
+}
+
 export async function updateOrderStatus(
   id: string,
   status: string,

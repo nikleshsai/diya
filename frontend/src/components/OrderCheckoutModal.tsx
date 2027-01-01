@@ -162,7 +162,10 @@ export function OrderCheckoutModal({
             estimatedCompletionDate: res.order.current_expected_completion_date,
             estimatedDeliveryDate: latestDelivery,
             status: 'Pending',
-            qrPayload: `https://diyaboutique.demo/order/${res.order.order_reference}`,
+            qrPayload:
+              typeof window !== 'undefined'
+                ? `${window.location.origin}/?artisanOrder=${encodeURIComponent(res.order.order_reference)}`
+                : `https://diyaboutique.demo/order/${res.order.order_reference}`,
           };
           onOrderConfirmed(order);
           setIsSubmitting(false);
@@ -196,8 +199,11 @@ export function OrderCheckoutModal({
       estimatedCompletionDate: latestCompletion,
       estimatedDeliveryDate: latestDelivery,
       status: 'Pending',
-      // Safe demo reference URL only — excludes private customer details
-      qrPayload: `https://diyaboutique.demo/order/${orderRef}`,
+      // Safe reference URL only — excludes private customer details
+      qrPayload:
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/?artisanOrder=${encodeURIComponent(orderRef)}`
+          : `https://diyaboutique.demo/order/${orderRef}`,
     };
 
     window.setTimeout(() => {
