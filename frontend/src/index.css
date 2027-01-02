@@ -108,33 +108,30 @@ html[data-env="kiosk"] [role="radio"] > span:first-child {
   }
 }
 
-/* Print ONLY the thermal receipt + QR code (hide background page) */
+/* Print ONLY the thermal receipt + QR code on 1 sheet */
 @media print {
   @page {
     size: auto;
     margin: 8mm;
   }
 
-  body * {
-    visibility: hidden !important;
-  }
-
-  #printable-receipt,
-  #printable-receipt * {
-    visibility: visible !important;
-  }
-
-  #printable-receipt {
-    position: fixed !important;
-    left: 50% !important;
-    top: 0 !important;
-    transform: translateX(-50%) !important;
-    width: 340px !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 12px !important;
-    border: none !important;
-    box-shadow: none !important;
+  html,
+  body {
     background: #ffffff !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body > *:not(#print-receipt-only) {
+    display: none !important;
+  }
+
+  #print-receipt-only {
+    display: block !important;
+    width: 340px !important;
+    margin: 0 auto !important;
+    padding: 8px !important;
+    background: #ffffff !important;
+    color: #28231F !important;
   }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   CheckCircle2,
@@ -51,10 +52,135 @@ export function OrderReceiptModal({
       })
     : '';
 
+  const receiptPaper = order ? (
+    <div
+      id="printable-receipt"
+      className="mx-auto max-w-[340px] rounded-2xl border border-dashed border-[#B08D57]/60 bg-white p-5 text-[#28231F] shadow-sm print:border-none print:p-0 print:shadow-none"
+    >
+      {/* Boutique Header */}
+      <div className="border-b border-dashed border-[#D9C7AD] pb-4 text-center">
+        <p className="font-editorial text-2xl font-semibold tracking-[0.18em] uppercase text-[#28231F]">
+          DIYA BOUTIQUE
+        </p>
+        <p className="text-[10px] font-medium tracking-[0.24em] uppercase text-[#B08D57]">
+          Vellore Atelier · Tamil Nadu
+        </p>
+        <p className="font-editorial mt-1 text-xs italic text-[#722F43]">
+          &ldquo;Crafted with Tradition. Designed for You.&rdquo;
+        </p>
+      </div>
+
+      {/* Order Meta */}
+      <div className="space-y-1.5 border-b border-dashed border-[#D9C7AD] py-3 text-xs">
+        <div className="flex justify-between">
+          <span className="text-[#28231F]/65">Order Ref</span>
+          <span className="font-mono font-semibold text-[#722F43]">{order.orderRef}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-[#28231F]/65">Order Date</span>
+          <span>{orderDateDisplay}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-[#28231F]/65">Customer Ref</span>
+          <span className="font-mono">{order.customerRef}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-[#28231F]/65">Payment Status</span>
+          <span className="font-medium text-[#722F43]">Pending (Boutique)</span>
+        </div>
+      </div>
+
+      {/* Design Item Details */}
+      <div className="space-y-3 border-b border-dashed border-[#D9C7AD] py-3.5">
+        {order.items.map((item) => (
+          <div key={item.id} className="flex gap-3">
+            <div className="h-16 w-14 shrink-0 overflow-hidden rounded-lg border border-[#D9C7AD] bg-[#E8DCC8]/40">
+              <img
+                src={item.previewDataUrl ?? '/assets/design-7356-master.webp'}
+                alt={`${item.productName} Design ${item.designNumber}`}
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="flex-1 text-xs">
+              <p className="font-semibold text-[#28231F]">Design No. {item.designNumber}</p>
+              <p className="text-[#28231F]/75">{item.productName}</p>
+              <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#28231F]/80">
+                <span
+                  className="h-2.5 w-2.5 rounded-full border border-black/20"
+                  style={{ backgroundColor: item.selectedColor.hex }}
+                />
+                <span>{item.selectedColor.name}</span>
+                <span>· Size {item.size}</span>
+                <span>× {item.quantity}</span>
+              </div>
+            </div>
+          </div>
+        ))}
+        {primaryItem && (
+          <div className="rounded-lg bg-[#F8F5EF] p-2.5 text-[11px]">
+            <div className="flex justify-between">
+              <span className="text-[#28231F]/65">Est. Completion</span>
+              <span className="font-semibold text-[#28231F]">
+                {formatDisplayDate(order.estimatedCompletionDate)}
+              </span>
+            </div>
+            <div className="mt-1 flex justify-between">
+              <span className="text-[#28231F]/65">Est. Delivery</span>
+              <span className="font-semibold text-[#722F43]">
+                {formatDisplayDate(order.estimatedDeliveryDate)}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Total */}
+      <div className="flex items-center justify-between border-b border-dashed border-[#D9C7AD] py-3">
+        <span className="text-xs font-medium tracking-[0.14em] uppercase text-[#28231F]/70">
+          Estimated Total
+        </span>
+        <span className="font-editorial text-2xl font-semibold text-[#28231F]">
+          ₹{order.subtotalInr.toLocaleString('en-IN')}
+        </span>
+      </div>
+
+      {/* Scannable Artisan QR Code */}
+      <div className="pt-4 text-center">
+        <div className="mx-auto inline-block rounded-xl border border-[#D9C7AD] bg-white p-2.5">
+          <svg
+            viewBox={`0 0 ${qrMatrix.length} ${qrMatrix.length}`}
+            className="h-28 w-28"
+            role="img"
+            aria-label={`QR code for order ${order.orderRef}`}
+          >
+            {qrMatrix.map((row, r) =>
+              row.map((cell, c) =>
+                cell ? <rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} fill="#28231F" /> : null
+              )
+            )}
+          </svg>
+        </div>
+        <p className="mt-2 break-all font-mono text-[10px] text-[#28231F]/65">
+          {order.qrPayload}
+        </p>
+        <p className="mt-1.5 text-[10px] leading-relaxed text-[#28231F]/55">
+          Scan QR to open Artisan View for Design &amp; Colour details.
+        </p>
+      </div>
+    </div>
+  ) : null;
+
   return (
     <AnimatePresence>
       {order && (
         <>
+          {typeof document !== 'undefined' &&
+            createPortal(
+              <div id="print-receipt-only" className="hidden print:block">
+                {receiptPaper}
+              </div>,
+              document.body
+            )}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -98,133 +224,8 @@ export function OrderReceiptModal({
             </div>
 
             {/* Scrollable Thermal-Style Receipt Paper */}
-            <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-7 print:overflow-visible print:p-0">
-              <div
-                id="printable-receipt"
-                className="mx-auto max-w-[340px] rounded-2xl border border-dashed border-[#B08D57]/60 bg-white p-5 text-[#28231F] shadow-sm print:border-none print:p-0 print:shadow-none"
-              >
-                {/* Boutique Header */}
-                <div className="border-b border-dashed border-[#D9C7AD] pb-4 text-center">
-                  <p className="font-editorial text-2xl font-semibold tracking-[0.18em] uppercase text-[#28231F]">
-                    DIYA BOUTIQUE
-                  </p>
-                  <p className="text-[10px] font-medium tracking-[0.24em] uppercase text-[#B08D57]">
-                    Vellore Atelier · Tamil Nadu
-                  </p>
-                  <p className="font-editorial mt-1 text-xs italic text-[#722F43]">
-                    &ldquo;Crafted with Tradition. Designed for You.&rdquo;
-                  </p>
-                </div>
-
-                {/* Order Meta */}
-                <div className="space-y-1.5 border-b border-dashed border-[#D9C7AD] py-3 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-[#28231F]/65">Order Ref</span>
-                    <span className="font-mono font-semibold text-[#722F43]">{order.orderRef}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#28231F]/65">Order Date</span>
-                    <span>{orderDateDisplay}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#28231F]/65">Customer Ref</span>
-                    <span className="font-mono">{order.customerRef}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#28231F]/65">Payment Status</span>
-                    <span className="font-medium text-[#722F43]">Pending (Demo)</span>
-                  </div>
-                </div>
-
-                {/* Design Item Details */}
-                <div className="space-y-3 border-b border-dashed border-[#D9C7AD] py-3.5">
-                  {order.items.map((item) => (
-                    <div key={item.id} className="flex gap-3">
-                      <div className="h-16 w-14 shrink-0 overflow-hidden rounded-lg border border-[#D9C7AD] bg-[#E8DCC8]/40">
-                        <img
-                          src={item.previewDataUrl ?? '/assets/design-7356-master.webp'}
-                          alt={`${item.productName} Design ${item.designNumber}`}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                      <div className="flex-1 text-xs">
-                        <p className="font-semibold text-[#28231F]">
-                          Design No. {item.designNumber}
-                        </p>
-                        <p className="text-[#28231F]/75">{item.productName}</p>
-                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#28231F]/80">
-                          <span
-                            className="h-2.5 w-2.5 rounded-full border border-black/20"
-                            style={{ backgroundColor: item.selectedColor.hex }}
-                          />
-                          <span>{item.selectedColor.name}</span>
-                          <span>· Size {item.size}</span>
-                          <span>× {item.quantity}</span>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                  {primaryItem && (
-                    <div className="rounded-lg bg-[#F8F5EF] p-2.5 text-[11px]">
-                      <div className="flex justify-between">
-                        <span className="text-[#28231F]/65">Est. Completion</span>
-                        <span className="font-semibold text-[#28231F]">
-                          {formatDisplayDate(order.estimatedCompletionDate)}
-                        </span>
-                      </div>
-                      <div className="mt-1 flex justify-between">
-                        <span className="text-[#28231F]/65">Est. Delivery</span>
-                        <span className="font-semibold text-[#722F43]">
-                          {formatDisplayDate(order.estimatedDeliveryDate)}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Total */}
-                <div className="flex items-center justify-between border-b border-dashed border-[#D9C7AD] py-3">
-                  <span className="text-xs font-medium tracking-[0.14em] uppercase text-[#28231F]/70">
-                    Estimated Total
-                  </span>
-                  <span className="font-editorial text-2xl font-semibold text-[#28231F]">
-                    ₹{order.subtotalInr.toLocaleString('en-IN')}
-                  </span>
-                </div>
-
-                {/* Safe Demo QR Code (contains only safe reference URL — no private customer info) */}
-                <div className="pt-4 text-center">
-                  <div className="mx-auto inline-block rounded-xl border border-[#D9C7AD] bg-white p-2.5">
-                    <svg
-                      viewBox={`0 0 ${qrMatrix.length} ${qrMatrix.length}`}
-                      className="h-28 w-28"
-                      role="img"
-                      aria-label={`Demo QR code for order ${order.orderRef}`}
-                    >
-                      {qrMatrix.map((row, r) =>
-                        row.map((cell, c) =>
-                          cell ? (
-                            <rect
-                              key={`${r}-${c}`}
-                              x={c}
-                              y={r}
-                              width={1}
-                              height={1}
-                              fill="#28231F"
-                            />
-                          ) : null
-                        )
-                      )}
-                    </svg>
-                  </div>
-                  <p className="mt-2 font-mono text-[10px] text-[#28231F]/65">{order.qrPayload}</p>
-                  <p className="mt-2 text-[10px] leading-relaxed text-[#28231F]/55">
-                    Frontend demo receipt only — no real printer, database, payment gateway, or
-                    signed backend QR system is connected yet. Private customer details are excluded
-                    from the QR payload.
-                  </p>
-                </div>
-              </div>
+            <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-7">
+              {receiptPaper}
             </div>
 
             {/* Footer Actions */}
